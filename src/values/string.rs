@@ -1,6 +1,6 @@
 use std::{borrow::Cow, ops::Deref};
 
-use crate::{UbjsonError, parse_length};
+use crate::{parse_length, UbjsonError};
 use nom::combinator::map_res;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,9 +21,11 @@ impl<'a> StringValue<'a> {
 }
 
 impl<'a> crate::Parsable<'a> for StringValue<'a> {
-    fn parse(i: &'a [u8]) -> nom::IResult<&'a [u8], Self, UbjsonError> {
+    fn parse(i: &'a [u8]) -> nom::IResult<&'a [u8], Self, UbjsonError<'a>> {
         let (i, length) = parse_length(i)?;
-        let (i, ret) = map_res(nom::bytes::streaming::take(length), |bytes: &[u8]| std::str::from_utf8(bytes).map(Cow::from))(i)?;
+        let (i, ret) = map_res(nom::bytes::streaming::take(length), |bytes: &[u8]| {
+            std::str::from_utf8(bytes).map(Cow::from)
+        })(i)?;
         Ok((i, Self(ret)))
     }
 }
@@ -34,7 +36,8 @@ mod test {
 
     use crate::{Marker, Parsable};
 
-    const STRING_SMALL: &[u8] = include_bytes!("../../test/samples/string/string_small.ubj");
+    const STRING_SMALL: &[u8] =
+        include_bytes!("../../test/samples/string/string_small.ubj");
     const STRING_BIG: &[u8] = include_bytes!("../../test/samples/string/string_big.ubj");
 
     #[test]

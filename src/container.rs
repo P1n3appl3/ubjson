@@ -31,7 +31,7 @@ impl<'a> TryInto<String> for Container<'a> {
         } else {
             Err(UbjsonError::ConversionFailed {
                 expected: Self::String("any".into()),
-                actual: self
+                actual: self,
             })
         }
     }
@@ -46,7 +46,7 @@ impl<'a> TryInto<bool> for Container<'a> {
         } else {
             Err(UbjsonError::ConversionFailed {
                 expected: Self::Boolean(true),
-                actual: self
+                actual: self,
             })
         }
     }
@@ -71,8 +71,8 @@ impl<'a> TryInto<i8> for Container<'a> {
             Self::Int8(value) => Ok(value),
             _ => Err(crate::UbjsonError::ConversionFailed {
                 expected: Container::Int8(0),
-                actual: self
-            })
+                actual: self,
+            }),
         }
     }
 }
@@ -86,7 +86,7 @@ impl<'a> TryInto<usize> for Container<'a> {
             Self::Int16(value) => Ok(value.try_into()?),
             Self::Int32(value) => Ok(value.try_into()?),
             Self::Int64(value) => Ok(value.try_into()?),
-            _ => Err(crate::UbjsonError::LengthParseError)
+            _ => Err(crate::UbjsonError::LengthParseError),
         }
     }
 }

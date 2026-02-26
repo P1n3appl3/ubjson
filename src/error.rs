@@ -1,18 +1,12 @@
-use nom::error::{ParseError, FromExternalError};
 use crate::{Container, Marker};
+use nom::error::{FromExternalError, ParseError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum UbjsonError<'a> {
     #[error("Conversion failed, expected {expected:?}, got {actual:?}")]
-    ConversionFailed {
-        expected: Container<'a>,
-        actual: Container<'a>,
-    },
+    ConversionFailed { expected: Container<'a>, actual: Container<'a> },
     #[error("Encountered an unexpected Marker: expected {expected:?}, got {actual:?}")]
-    UnexpectedMarker {
-        expected: Marker,
-        actual: Marker,
-    },
+    UnexpectedMarker { expected: Marker, actual: Marker },
     #[error("Extraneous marker detected without an associated start: {0:?}")]
     ExtraMarker(Marker),
     #[error("Couldn't parse data length, missing or different type")]
@@ -27,6 +21,10 @@ pub enum UbjsonError<'a> {
     MarkerEnumConversionError(#[from] num_enum::TryFromPrimitiveError<Marker>),
     #[error(transparent)]
     Other(#[from] anyhow::Error),
+    #[error("Enountered extra bytes after parsing")]
+    TrailingBytes,
+    #[error("Missing bytes")]
+    Empty,
 }
 
 impl<'a> ParseError<&'a [u8]> for UbjsonError<'a> {
@@ -36,16 +34,41 @@ impl<'a> ParseError<&'a [u8]> for UbjsonError<'a> {
 
     fn append(input: &'a [u8], kind: nom::error::ErrorKind, other: Self) -> Self {
         match other {
-            Self::ParseError(error) => Self::ParseError(nom::error::VerboseError::append(input, kind, error)),
-            other => other
+            Self::ParseError(error) => {
+                Self::ParseError(nom::error::VerboseError::append(input, kind, error))
+            }
+            other => other,
         }
     }
 }
 
-impl<I: std::fmt::Debug, E: std::error::Error + Send + Sync + 'static> FromExternalError<I, E> for UbjsonError<'_> where Self: From<E> {
+impl<I: std::fmt::Debug, E: std::error::Error + Send + Sync + 'static>
+    FromExternalError<I, E> for UbjsonError<'_>
+where
+    Self: From<E>,
+{
     fn from_external_error(_: I, _: nom::error::ErrorKind, e: E) -> Self {
         e.into()
     }
 }
 
 pub type UbjsonResult<'a, T> = Result<T, UbjsonError<'a>>;
+
+#[cfg(feature = "serde")]
+use serde::{de, ser};
+#[cfg(feature = "serde")]
+use std::fmt::Display;
+
+#[cfg(feature = "serde")]
+impl<'a> ser::Error for UbjsonError<'a> {
+    fn custom<T: Display>(msg: T) -> Self {
+        UbjsonError::Other(anyhow::anyhow!(msg.to_string()))
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'a> de::Error for UbjsonError<'a> {
+    fn custom<T: Display>(msg: T) -> Self {
+        UbjsonError::Other(anyhow::anyhow!(msg.to_string()))
+    }
+}

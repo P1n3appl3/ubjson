@@ -3,7 +3,8 @@ use ubjson::parse_one;
 
 const COMPLEX_COUCHDB: &[u8] = include_bytes!("../test/samples/complex/CouchDB4k.ubj");
 const COMPLEX_MEDIA: &[u8] = include_bytes!("../test/samples/complex/MediaContent.ubj");
-const COMPLEX_TWITTER: &[u8] = include_bytes!("../test/samples/complex/TwitterTimeline.ubj");
+const COMPLEX_TWITTER: &[u8] =
+    include_bytes!("../test/samples/complex/TwitterTimeline.ubj");
 
 pub fn ubjson_benchmark(c: &mut Criterion) {
     c.bench_function("parse_complex_couchdb", |b| {
